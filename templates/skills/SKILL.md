@@ -32,6 +32,8 @@ Do not begin implementation merely because the general direction appears clear.
 
 You should also consult `docs/agents/conventions` for more information on how we write code.
 
+Do not begin implementation until `docs/agents/plans` docs have been reviewed and approved by a human. 
+
 ## Start Work
 
 For a non-trivial change:
