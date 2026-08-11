@@ -1,4 +1,4 @@
-pub fn start(topic_type: &str, name: &str) -> Result<(), String> {
+pub fn start(topic_type: &str, name: &str, no_docs: bool) -> Result<(), String> {
     validate_name(topic_type, "topic type")?;
     validate_name(name, "change name")?;
 
@@ -27,16 +27,26 @@ pub fn start(topic_type: &str, name: &str) -> Result<(), String> {
     git("worktree", &["add", &worktree.to_string_lossy(), &branch])?;
 
     add_exclude(&root)?;
-    let plans = worktree.join("docs/agents/plans").join(&branch);
+    let plans = create_plan_docs(&worktree, &branch, no_docs)?;
+    println!("branch: {branch}");
+    println!("worktree: {}", worktree.display());
+    if let Some(plans) = plans {
+        println!("plans: {}", plans.display());
+    }
+    Ok(())
+}
+
+fn create_plan_docs(worktree: &Path, branch: &str, no_docs: bool) -> Result<Option<PathBuf>, String> {
+    if no_docs {
+        return Ok(None);
+    }
+
+    let plans = worktree.join("docs/agents/plans").join(branch);
     fs::create_dir_all(&plans).map_err(|error| format!("create plan directory: {error}"))?;
     write_new(&plans.join("01-idea.md"), IDEA_TEMPLATE)?;
     write_new(&plans.join("02-plan.md"), PLAN_TEMPLATE)?;
     write_new(&plans.join("03-tasks.md"), TASKS_TEMPLATE)?;
-
-    println!("branch: {branch}");
-    println!("worktree: {}", worktree.display());
-    println!("plans: {}", plans.display());
-    Ok(())
+    Ok(Some(plans))
 }
 
 fn resolve_topic_type(selector: &str) -> Result<(String, String), String> {
@@ -64,8 +74,24 @@ fn resolve_topic_type(selector: &str) -> Result<(String, String), String> {
 }
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::commands::{IDEA_TEMPLATE, PLAN_TEMPLATE, TASKS_TEMPLATE};
 use crate::git::{git, git_status};
 use crate::utils::{add_exclude, validate_name, write_new};
+
+#[cfg(test)]
+mod tests {
+    use std::error::Error;
+
+    use super::create_plan_docs;
+
+    #[test]
+    fn no_docs_skips_the_plan_directory() -> Result<(), Box<dyn Error>> {
+        let worktree = tempfile::tempdir()?;
+
+        assert!(create_plan_docs(worktree.path(), "feat/example", true)?.is_none());
+        assert!(!worktree.path().join("docs").exists());
+        Ok(())
+    }
+}

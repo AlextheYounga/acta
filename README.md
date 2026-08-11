@@ -22,6 +22,12 @@ Start a change with a configured Git Flow topic prefix:
 acta start feat/my-change
 ```
 
+Use `--no-docs` to create the branch and worktree without planning documents:
+
+```bash
+acta start feat/my-change --no-docs
+```
+
 Create a clarification for the current plan:
 
 ```bash

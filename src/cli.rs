@@ -18,8 +18,15 @@ pub struct Cli {
 enum CommandKind {
     Agentsmd,
     Init,
-    Start { branch: String },
-    Clarify { name: String },
+    Start {
+        branch: String,
+        /// Skip creating the planning documents in the new worktree.
+        #[arg(long)]
+        no_docs: bool,
+    },
+    Clarify {
+        name: String,
+    },
     Worktrees,
 }
 
@@ -27,9 +34,9 @@ pub fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
         CommandKind::Agentsmd => agentsmd(),
         CommandKind::Init => init(),
-        CommandKind::Start { branch } => {
+        CommandKind::Start { branch, no_docs } => {
             let (topic_type, name) = parse_topic_branch(&branch)?;
-            start(topic_type, name)
+            start(topic_type, name, no_docs)
         }
         CommandKind::Clarify { name } => clarify(&name),
         CommandKind::Worktrees => worktrees(),
@@ -50,12 +57,21 @@ fn parse_topic_branch(branch: &str) -> Result<(&str, &str), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_topic_branch;
+    use clap::Parser;
+
+    use super::{Cli, CommandKind, parse_topic_branch};
 
     #[test]
     fn topic_branch_is_split_into_type_and_name() {
         assert_eq!(parse_topic_branch("feat/mytask"), Ok(("feat", "mytask")));
         assert!(parse_topic_branch("mytask").is_err());
         assert!(parse_topic_branch("feat/my/task").is_err());
+    }
+
+    #[test]
+    fn start_accepts_no_docs_flag() {
+        let cli = Cli::parse_from(["acta", "start", "feat/mytask", "--no-docs"]);
+
+        assert!(matches!(cli.command, CommandKind::Start { no_docs: true, .. }));
     }
 }
